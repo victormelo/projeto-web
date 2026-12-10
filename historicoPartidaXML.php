@@ -1,32 +1,22 @@
 <?php
-	@session_start();
-	if (!isset($_SESSION["login"]) || !isset($_SESSION["id"]))
-	{
-		header("index.php");		
-	}
-	
-	@session_write_close();
-	header("Content-Type: text/xml");
-	echo "<?xml version=\"1.0\" encoding=\"iso-8859-1\" ?>\n";
-	include_once "PartidaDAO.php";
-	include_once "UsuarioDAO.php";
-	$partidaDAO = new PartidaDAO();
-	$usuarioDAO = new UsuarioDAO();
+include_once "auth.php";
+include_once "PartidaDAO.php";
+include_once "UsuarioDAO.php";
 
-	$partidas = $partidaDAO->getAllAtivas();
+exigirLogin(true);
 
-	echo "<partidas>";
-   	if(isset($partidas)) {
-	   	foreach($partidas as $partida)
-		{
-			echo "<partida idPartida='".$partida->id."' 
-			nomeUsuario='".$usuarioDAO->getById($partida->id_jogador1)->login."'
-			descricao='".$partida->descricao."'
-			dataCriacao='".$partida->dataCriacao ." ". $partida->horaCriacao ."'/>";
-			
-		}
-   		
-   	}
-	echo "</partidas>";
-	
-?>
+header("Content-Type: text/xml; charset=utf-8");
+echo "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n";
+
+$partidaDAO = new PartidaDAO();
+$usuarioDAO = new UsuarioDAO();
+
+echo "<partidas>";
+foreach ($partidaDAO->getAllAtivas() as $partida) {
+	$criador = $usuarioDAO->getById($partida->id_jogador1);
+	echo "<partida idPartida='" . $partida->id . "'
+		nomeUsuario='" . e($criador ? $criador->login : '') . "'
+		descricao='" . e($partida->descricao) . "'
+		dataCriacao='" . e($partida->dataCriacao . " " . $partida->horaCriacao) . "'/>";
+}
+echo "</partidas>";

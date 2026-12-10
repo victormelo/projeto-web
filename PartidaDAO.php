@@ -1,277 +1,148 @@
 <?php
-include_once("PartidaVO.php");
-include_once("constant-status.php");
+include_once "db.php";
+include_once "PartidaVO.php";
+include_once "constant-status.php";
+
 class PartidaDAO
 {
-	var $conexao;
-	function Conectar()
-	{
-		$this->conexao = mysql_connect("localhost", "root", "root");
-		if ($this->conexao)
-		{
-			if (!mysql_select_db("projetoweb",$this->conexao))
-				$this->Desconectar();
-		}
-	}
-	function Desconectar()
-	{
-		mysql_close($this->conexao);
-		$this->conexao=0;
-	}
-	function getAll()
-	{
-		$sqltxt="select * from Partida";
-		$this->Conectar();
-		$res=mysql_query($sqltxt,$this->conexao);
-		if ($res && mysql_num_rows($res)>0)
-		{
-			$lista = array();
-			$i = 0;
-			while($Campos=mysql_fetch_array($res))
-			{
-				$Partida= new PartidaVO();
-				$Partida->id=$Campos['id'];
-				$Partida->id_jogador1=$Campos['id_jogador1'];
-				$Partida->id_jogador2=$Campos['id_jogador2'];
-				$Partida->descricao=$Campos['descricao'];
-				$Partida->dataCriacao=$Campos['dataCriacao'];
-				$Partida->horaCriacao=$Campos['horaCriacao'];	
-				$lista[$i] = $Partida;
-				$i++;
-			}
-			
-			$this->Desconectar();
-			return $lista;
-		}
-		else
-		{
-			$this->Desconectar();
-			return NULL;
-		}
-	}
-	function getAllAtivasCondicao($condicao)
-	{
-		$dataAtual=date("Y-m-d", time());
-		$dataAtual=explode("-", $dataAtual);
-		
-		$horaAtual=date("H:i:s", time());
-		$horaAtual=explode(":", $horaAtual);
-		
-		$dataAntiga = date("Y-m-d",  mktime($horaAtual[0], $horaAtual[1]-30, $horaAtual[2], $dataAtual[1], $dataAtual[2], $dataAtual[0]));
-		$horaAntiga = date("H:i:s",  mktime($horaAtual[0], $horaAtual[1]-30, $horaAtual[2], $dataAtual[1], $dataAtual[2], $dataAtual[0]));
-		
-		$sqltxt="select * from Partida where ".$condicao." AND (dataCriacao='".$dataAntiga."' and horaCriacao>='".$horaAntiga."') or dataCriacao>'".$dataAntiga."'";
-		$this->Conectar();
-		$res=mysql_query($sqltxt,$this->conexao);
-		if ($res && mysql_num_rows($res)>0)
-		{
-			$lista = array();
-			$i = 0;
-			while($Campos=mysql_fetch_array($res))
-			{
-				$Partida= new PartidaVO();
-				$Partida->id=$Campos['id'];
-				$Partida->id_jogador1=$Campos['id_jogador1'];
-				$Partida->id_jogador2=$Campos['id_jogador2'];
-				$Partida->descricao=$Campos['descricao'];
-				$Partida->dataCriacao=$Campos['dataCriacao'];
-				$Partida->horaCriacao=$Campos['horaCriacao'];	
-				$lista[$i] = $Partida;
-				$i++;
-			}
-			
-			$this->Desconectar();
-			return $lista;
-		}
-		else
-		{
-			$this->Desconectar();
-			return NULL;
-		}
-	}
-	function getAllAtivas()
-	{
-		$dataAtual=date("Y-m-d", time());
-		$dataAtual=explode("-", $dataAtual);
-		
-		$horaAtual=date("H:i:s", time());
-		$horaAtual=explode(":", $horaAtual);
-		
-		$dataAntiga = date("Y-m-d",  mktime($horaAtual[0], $horaAtual[1]-30, $horaAtual[2], $dataAtual[1], $dataAtual[2], $dataAtual[0]));
-		$horaAntiga = date("H:i:s",  mktime($horaAtual[0], $horaAtual[1]-30, $horaAtual[2], $dataAtual[1], $dataAtual[2], $dataAtual[0]));
-		
-		$sqltxt="select * from Partida where status=".ESPERA." AND (dataCriacao='".$dataAntiga."' and horaCriacao>='".$horaAntiga."') or dataCriacao>'".$dataAntiga."'";
-		
-		$this->Conectar();
-		$res=mysql_query($sqltxt,$this->conexao);
-		if ($res && mysql_num_rows($res)>0)
-		{
-			$lista = array();
-			$i = 0;
-			while($Campos=mysql_fetch_array($res))
-			{
-				$Partida= new PartidaVO();
-				$Partida->id=$Campos['id'];
-				$Partida->id_jogador1=$Campos['id_jogador1'];
-				$Partida->id_jogador2=$Campos['id_jogador2'];
-				$Partida->descricao=$Campos['descricao'];
-				$Partida->dataCriacao=$Campos['dataCriacao'];
-				$Partida->horaCriacao=$Campos['horaCriacao'];	
-				$lista[$i] = $Partida;
-				$i++;
-			}
-			
-			$this->Desconectar();
-			return $lista;
-		}
-		else
-		{
-			$this->Desconectar();
-			return NULL;
-		}
-	}
-	function getByIdAtiva($id)
-	{
-		$dataAtual=date("Y-m-d", time());
-		$dataAtual=explode("-", $dataAtual);
-		
-		$horaAtual=date("H:i:s", time());
-		$horaAtual=explode(":", $horaAtual);
-		
-		$dataAntiga = date("Y-m-d",  mktime($horaAtual[0], $horaAtual[1]-30, $horaAtual[2], $dataAtual[1], $dataAtual[2], $dataAtual[0]));
-		$horaAntiga = date("H:i:s",  mktime($horaAtual[0], $horaAtual[1]-30, $horaAtual[2], $dataAtual[1], $dataAtual[2], $dataAtual[0]));
-		$sqltxt="select * from Partida where id=".$id." AND (status = ".ESPERA." OR status = ".CHEIA.") AND (dataCriacao='".$dataAntiga."' and horaCriacao>='".$horaAntiga."') or dataCriacao>'".$dataAntiga."'";
-		$this->Conectar();
-		$res=mysql_query($sqltxt,$this->conexao);
-		if ($res && mysql_num_rows($res)>0)
-		{
-			$Campos=mysql_fetch_array($res);
-			$Partida= new PartidaVO();
-			$Partida->id=$Campos['id'];
-			$Partida->id_jogador1=$Campos['id_jogador1'];
-			$Partida->id_jogador2=$Campos['id_jogador2'];
-			$Partida->jogador1_pronto=$Campos['jogador1_pronto'];
-			$Partida->jogador2_pronto=$Campos['jogador2_pronto'];
-			$Partida->descricao=$Campos['descricao'];
-			$Partida->dataCriacao=$Campos['dataCriacao'];
-			$Partida->horaCriacao=$Campos['horaCriacao'];
-			$Partida->status=$Campos['status'];
+	const MINUTOS_ATIVA = 30;
+	const RECENTE = "TIMESTAMP(dataCriacao, horaCriacao) >= ?";
 
-			$this->Desconectar();
-			return $Partida;
-		}
-		else
-		{
-			$this->Desconectar();
-			return NULL;
-		}
+	private function limite(): string
+	{
+		return date("Y-m-d H:i:s", time() - self::MINUTOS_ATIVA * 60);
 	}
 
-	function getByDataId($id)
+	private function mapear(?array $campos): ?PartidaVO
 	{
-		$dataAtual=date("Y-m-d", time());
-		$dataAtual=explode("-", $dataAtual);
-		
-		$horaAtual=date("H:i:s", time());
-		$horaAtual=explode(":", $horaAtual);
-		
-		$dataAntiga = date("Y-m-d",  mktime($horaAtual[0], $horaAtual[1]-30, $horaAtual[2], $dataAtual[1], $dataAtual[2], $dataAtual[0]));
-		$horaAntiga = date("H:i:s",  mktime($horaAtual[0], $horaAtual[1]-30, $horaAtual[2], $dataAtual[1], $dataAtual[2], $dataAtual[0]));
-		$sqltxt="select * from Partida where id=".$id." AND (dataCriacao='".$dataAntiga."' and horaCriacao>='".$horaAntiga."') or dataCriacao>'".$dataAntiga."'";
-		$this->Conectar();
-		$res=mysql_query($sqltxt,$this->conexao);
-		if ($res && mysql_num_rows($res)>0)
-		{
-			$Campos=mysql_fetch_array($res);
-			$Partida= new PartidaVO();
-			$Partida->id=$Campos['id'];
-			$Partida->id_jogador1=$Campos['id_jogador1'];
-			$Partida->id_jogador2=$Campos['id_jogador2'];
-			$Partida->jogador1_pronto=$Campos['jogador1_pronto'];
-			$Partida->jogador2_pronto=$Campos['jogador2_pronto'];
-			$Partida->descricao=$Campos['descricao'];
-			$Partida->dataCriacao=$Campos['dataCriacao'];
-			$Partida->horaCriacao=$Campos['horaCriacao'];
-			$Partida->dinheiro_jogador1=$Campos['dinheiro_jogador1'];
-			$Partida->dinheiro_jogador2=$Campos['dinheiro_jogador2'];
-
-			$Partida->status=$Campos['status'];
-
-			$this->Desconectar();
-			return $Partida;
+		if (!$campos) {
+			return null;
 		}
-		else
-		{
-			$this->Desconectar();
-			return NULL;
-		}
-	}
-	function insert($Partida)
-	{	
-		$sqltxt="insert into `Partida` (id_jogador1, descricao, dataCriacao, horaCriacao) values ('".$Partida->id_jogador1."', '".$Partida->descricao."', '".$Partida->dataCriacao."', '".$Partida->horaCriacao."')";
-		$this->Conectar();
-		if (mysql_query($sqltxt,$this->conexao))
-		{
-			$id = mysql_insert_id();
-			$this->Desconectar();
-			return $id;
-		}
-		else
-		{
-			$msg=mysql_error($this->conexao);
-			$this->Desconectar();
-			return NULL;
-		}
+		$partida = new PartidaVO();
+		$partida->id = (int) $campos['id'];
+		$partida->id_jogador1 = (int) $campos['id_jogador1'];
+		$partida->id_jogador2 = $campos['id_jogador2'] === null ? null : (int) $campos['id_jogador2'];
+		$partida->jogador1_pronto = (int) $campos['jogador1_pronto'];
+		$partida->jogador2_pronto = (int) $campos['jogador2_pronto'];
+		$partida->dinheiro_jogador1 = (int) $campos['dinheiro_jogador1'];
+		$partida->dinheiro_jogador2 = (int) $campos['dinheiro_jogador2'];
+		$partida->posicao_jogador1 = (int) $campos['posicao_jogador1'];
+		$partida->posicao_jogador2 = (int) $campos['posicao_jogador2'];
+		$partida->vez = (int) $campos['vez'];
+		$partida->fase = $campos['fase'];
+		$partida->jogadas = (int) $campos['jogadas'];
+		$partida->vencedor = $campos['vencedor'] === null ? null : (int) $campos['vencedor'];
+		$partida->descricao = $campos['descricao'];
+		$partida->dataCriacao = $campos['dataCriacao'];
+		$partida->horaCriacao = $campos['horaCriacao'];
+		$partida->status = (int) $campos['status'];
+		return $partida;
 	}
 
-	function update($Partida)
+	private function mapearTodas(mysqli_result $resultado): array
 	{
-		$sqltxt = "UPDATE Partida SET id_jogador1='".$Partida->id_jogador1."',  id_jogador2 = '".$Partida->id_jogador2."'  ,  status = '".$Partida->status."', jogador1_pronto = '".$Partida->jogador1_pronto."', jogador2_pronto = '".$Partida->jogador2_pronto."' WHERE id='".$Partida->id."'";
-		$this->Conectar();
-		if ($alterado = mysql_query($sqltxt,$this->conexao))
-		{
-			$this->Desconectar();
-			return $alterado;
+		$lista = [];
+		while ($campos = $resultado->fetch_assoc()) {
+			$lista[] = $this->mapear($campos);
 		}
-		else
-		{
-			$msg=mysql_error($this->conexao);
-			$this->Desconectar();
-			return NULL;
-		}	
-	}
-	function updateJogador2_pronto($Partida)
-	{
-		$sqltxt = "UPDATE Partida SET jogador2_pronto = '".$Partida->jogador2_pronto."' WHERE id='".$Partida->id."'";
-		$this->Conectar();
-		if ($alterado = mysql_query($sqltxt,$this->conexao))
-		{
-			$this->Desconectar();
-			return $alterado;
-		}
-		else
-		{
-			$msg=mysql_error($this->conexao);
-			$this->Desconectar();
-			return NULL;
-		}	
+		return $lista;
 	}
 
-	function updateJogador1_pronto($Partida)
+	function getAllAtivas(): array
 	{
-		$sqltxt = "UPDATE Partida SET jogador1_pronto = '".$Partida->jogador1_pronto."' WHERE id='".$Partida->id."'";
-		$this->Conectar();
-		if ($alterado = mysql_query($sqltxt,$this->conexao))
-		{
-			$this->Desconectar();
-			return $alterado;
-		}
-		else
-		{
-			$msg=mysql_error($this->conexao);
-			$this->Desconectar();
-			return NULL;
-		}	
+		return $this->mapearTodas(consultar(
+			"select * from Partida where status = ? and " . self::RECENTE . " order by id",
+			[ESPERA, $this->limite()]
+		));
+	}
+
+	function getAtivasDoJogador(int $idJogador): array
+	{
+		return $this->mapearTodas(consultar(
+			"select * from Partida where status in (?, ?) and (id_jogador1 = ? or id_jogador2 = ?) and " . self::RECENTE,
+			[ESPERA, CHEIA, $idJogador, $idJogador, $this->limite()]
+		));
+	}
+
+	function getByIdAtiva($id): ?PartidaVO
+	{
+		return $this->mapear(consultar(
+			"select * from Partida where id = ? and status in (?, ?) and " . self::RECENTE,
+			[(int) $id, ESPERA, CHEIA, $this->limite()]
+		)->fetch_assoc());
+	}
+
+	function getByDataId($id): ?PartidaVO
+	{
+		return $this->mapear(consultar(
+			"select * from Partida where id = ? and " . self::RECENTE,
+			[(int) $id, $this->limite()]
+		)->fetch_assoc());
+	}
+
+	function getById($id): ?PartidaVO
+	{
+		return $this->mapear(consultar("select * from Partida where id = ?", [(int) $id])->fetch_assoc());
+	}
+
+	function getByIdParaAtualizar($id): ?PartidaVO
+	{
+		return $this->mapear(consultar("select * from Partida where id = ? for update", [(int) $id])->fetch_assoc());
+	}
+
+	function getEmAndamentoDoJogador(int $idJogador): ?PartidaVO
+	{
+		return $this->mapear(consultar(
+			"select * from Partida where status = ? and (id_jogador1 = ? or id_jogador2 = ?) order by id desc limit 1",
+			[ANDAMENTO, $idJogador, $idJogador]
+		)->fetch_assoc());
+	}
+
+	function salvarJogo(PartidaVO $partida): void
+	{
+		consultar(
+			"update Partida set dinheiro_jogador1 = ?, dinheiro_jogador2 = ?, posicao_jogador1 = ?, posicao_jogador2 = ?, vez = ?, fase = ?, jogadas = ?, vencedor = ?, status = ? where id = ?",
+			[
+				$partida->dinheiro_jogador1, $partida->dinheiro_jogador2,
+				$partida->posicao_jogador1, $partida->posicao_jogador2,
+				$partida->vez, $partida->fase, $partida->jogadas, $partida->vencedor, $partida->status, $partida->id,
+			]
+		);
+	}
+
+	function insert(PartidaVO $partida): int
+	{
+		consultar(
+			"insert into Partida (id_jogador1, descricao, dataCriacao, horaCriacao) values (?, ?, ?, ?)",
+			[$partida->id_jogador1, $partida->descricao, $partida->dataCriacao, $partida->horaCriacao]
+		);
+		return db()->insert_id;
+	}
+
+	function entrarJogador2(int $id, int $idJogador): void
+	{
+		consultar(
+			"update Partida set id_jogador2 = ?, jogador2_pronto = 0 where id = ? and id_jogador2 is null and id_jogador1 <> ?",
+			[$idJogador, $id, $idJogador]
+		);
+	}
+
+	function removerJogador2(int $id): void
+	{
+		consultar(
+			"update Partida set id_jogador2 = null, jogador2_pronto = 0, status = ? where id = ?",
+			[ESPERA, $id]
+		);
+	}
+
+	function definirStatus(int $id, int $status): void
+	{
+		consultar("update Partida set status = ? where id = ?", [$status, $id]);
+	}
+
+	function definirPronto(int $id, int $numeroJogador, bool $pronto): void
+	{
+		$coluna = $numeroJogador === 1 ? "jogador1_pronto" : "jogador2_pronto";
+		consultar("update Partida set " . $coluna . " = ? where id = ?", [(int) $pronto, $id]);
 	}
 }
-?>

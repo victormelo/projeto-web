@@ -1,31 +1,16 @@
 <?php
-	@session_start();
-	if (!isset($_SESSION["login"]) || !isset($_SESSION["id"]))
-	{
-		header("Location: index.php");		
+	include_once "auth.php";
+	include_once "PartidaDAO.php";
+
+	$idUsuario = exigirLogin();
+	$partidaDAO = new PartidaDAO();
+	$emAndamento = $partidaDAO->getEmAndamentoDoJogador($idUsuario);
+	if ($emAndamento) {
+		redirecionar("jogo.php?id_partida=" . $emAndamento->id);
 	}
-	
-	@session_write_close();
-?>
-
-<?php
-include_once "PartidaDAO.php";
-include_once "UsuarioDAO.php";
-include_once "constant-status.php";
-
-$partidaDAO = new PartidaDAO();
-$usuarioDAO = new UsuarioDAO();
-
-$partidas = $partidaDAO->getAllAtivasCondicao("status = ".ESPERA." or status = ".CHEIA." ");
-if(isset($partidas)) {
-	foreach($partidas as $partida) {
-		if($_SESSION['id'] == $partida->id_jogador1 || $_SESSION['id'] == $partida->id_jogador2) {
-			header("Location: partida.php?id_partida=".$partida->id);
-		}
+	foreach ($partidaDAO->getAtivasDoJogador($idUsuario) as $partida) {
+		redirecionar("partida.php?id_partida=" . $partida->id);
 	}
-	
-}
-
 ?>
 <!doctype html>	
 <html lang="ptbr">
@@ -33,20 +18,19 @@ if(isset($partidas)) {
 	<link rel="stylesheet" type="text/css" href="css/style.css">
 	<script src="js/script.js"></script>
 	<meta charset="UTF-8">
-	<title>Monopoly Online</title>
+	<title>Bairro a Bairro</title>
 </head>
 <body onload="atualizarPartidasDisponiveis();">
 	<div id="main">
 		<div id="header">
-			<input type="hidden" id="jogador" value=<?php echo "'".$_SESSION['id']."'" ?>>
-			Sala de Partidas
+						Sala de Partidas
 		</div>
 		<div id="content">
 			<div class="navegacao">
-				<span class="logado">Logado como: <?php echo $_SESSION['login']?></span>
+				<span class="logado">Logado como: <?php echo e($_SESSION['login']) ?></span>
 				<div class="acoes">
 					<input type="button" id="btnCriarPartida" value="+ Criar Partida" class="btn" onclick="criarPartida();">
-					<a href="logout.php"><input type="button" value="Logoff" class="btn"><a>
+					<a href="logout.php"><input type="button" value="Logoff" class="btn"></a>
 
 				</div>
 			</div>
@@ -92,6 +76,3 @@ if(isset($partidas)) {
 	</div>
 </body>
 </html>
-<?php
-
-?>

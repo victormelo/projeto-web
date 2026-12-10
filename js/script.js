@@ -13,59 +13,10 @@ function criarPartida() {
 	}
 }
 
-function salvarJogada(jogada) {
-	console.log(jogada);
-	var xmlhttp;
-	if (window.XMLHttpRequest)
-	{
-		// code for IE7+, Firefox, Chrome, Opera, Safari
-		xmlhttp=new XMLHttpRequest();
-	}
-	else if (window.ActiveXObject)
-	{
-		// code for IE6, IE5
-		xmlhttp=new ActiveXObject("Microsoft.XMLHTTP");
-	}
-	else
-	{
-		alert("Your browser does not support XMLHTTP!");
-		return;
-	}
-
-	// Carrega a função de execução do AJAX
-	xmlhttp.onreadystatechange = function() 
-	{
-
-		if(xmlhttp.readyState == 4)
-		{ 
-			// Quando estiver completado o Carregamento
-			var resultados = xmlhttp.responseXML;
-			var partida = resultados.getElementsByTagName("partida");
-			var html='';
-			var tabelaPartidas = document.getElementById("tabelaPartidas");
-
-			for(var i=0; i<partida.length; i++)
-			{
-	    		
-
-				html += "<tr>";
-				html += "<td>" + partida[i].getAttribute("idPartida") + "</td>";
-				html += "<td>" + partida[i].getAttribute("nomeUsuario") + "</td>";
-				html += "<td>" + partida[i].getAttribute("descricao") + "</td>";
-				html += "<td>" + partida[i].getAttribute("dataCriacao") + "</td>";
-				html += "<td><a href='partida.php?id_partida="+partida[i].getAttribute("idPartida")+"'><input type='button' value='Entrar' class='btn'></a></td>";
-				html += "</tr>";
-				
-			}
-			tabelaPartidas.innerHTML = html;
-
-		}
-	};
-	// Envia via método GET as informações
-	xmlhttp.open("GET","historicoPartidaXML.php",true);
-	xmlhttp.setRequestHeader("Content-Type", "application/x-www-form-urlencoded;charset=iso-8859-1") 
-	xmlhttp.send(null);
-
+function escaparHtml(texto) {
+	var div = document.createElement("div");
+	div.appendChild(document.createTextNode(texto === null ? "" : texto));
+	return div.innerHTML;
 }
 
 function atualizarPartidasDisponiveis() {
@@ -97,18 +48,18 @@ function atualizarPartidasDisponiveis() {
 			var partida = resultados.getElementsByTagName("partida");
 			var html='';
 			var tabelaPartidas = document.getElementById("tabelaPartidas");
-			var jogador = document.getElementById("jogador").value;
 			for(var i=0; i<partida.length; i++)
 			{
 	    		
 
 				html += "<tr>";
-				html += "<td>" + partida[i].getAttribute("idPartida") + "</td>";
-				html += "<td>" + partida[i].getAttribute("nomeUsuario") + "</td>";
-				html += "<td>" + partida[i].getAttribute("descricao") + "</td>";
-				html += "<td>" + partida[i].getAttribute("dataCriacao") + "</td>";
-				html += "<td><form method='POST' action='partida.php?id_partida="+partida[i].getAttribute('idPartida')+"'>";
-				html += "<input type='hidden' name='id_jogador2' value='"+jogador+"'/>";
+				var idPartida = parseInt(partida[i].getAttribute("idPartida"), 10);
+				html += "<td>" + idPartida + "</td>";
+				html += "<td>" + escaparHtml(partida[i].getAttribute("nomeUsuario")) + "</td>";
+				html += "<td>" + escaparHtml(partida[i].getAttribute("descricao")) + "</td>";
+				html += "<td>" + escaparHtml(partida[i].getAttribute("dataCriacao")) + "</td>";
+				html += "<td><form method='POST' action='partida.php?id_partida="+idPartida+"'>";
+				html += "<input type='hidden' name='entrar' value='1'/>";
 				html += "<input type='submit' class='btn' value='Entrar'/>";
 				html += "</form>";
 				html += "</td>";
@@ -169,7 +120,7 @@ function atualizarPartida(id_partida) {
 					alert("Partida cancelada");
 					window.location.href="lobby.php";
 				} else if(partida[0].getAttribute("status") === '1') {
-					window.location.href="jogo.php?id_partida="+partida[0].getAttribute('id');
+					window.location.href="jogo.php?id_partida="+parseInt(partida[0].getAttribute('id'), 10);
 				}
 				html += partida[0].getAttribute("loginUsuario");
 				
@@ -195,7 +146,7 @@ function atualizarPartida(id_partida) {
 			}
 
 
-			spanJogador2.innerHTML = html;
+			spanJogador2.textContent = html;
 			if(start) {
 				if(check1.checked && check2.checked) {
 					start.disabled = false;

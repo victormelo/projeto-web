@@ -1,11 +1,8 @@
 <?php
-	@session_start();
-	if (isset($_SESSION["login"]) && isset($_SESSION["id"]))
-	{
-		header("Location: lobby.php");		
+	include_once "auth.php";
+	if (usuarioLogado() !== null) {
+		redirecionar("lobby.php");
 	}
-	@session_write_close();
-
 ?>
 <!doctype html>	
 <html lang="ptbr">
@@ -13,15 +10,15 @@
 	<link rel="stylesheet" type="text/css" href="css/style.css">
 
 	<meta charset="UTF-8">
-	<title>Monopoly Online</title>
+	<title>Bairro a Bairro</title>
 </head>
 <body>
 	<div id="main">
 		<div id="header">
-			Monopoly Online
+			Bairro a Bairro
 		</div>
 		<div id="imagemJogo">
-			<img src="img/logoMonopoly.jpg" alt="">
+			<img src="img/logo.svg" alt="Tabuleiro do Bairro a Bairro">
 			
 		</div>
 		<div id="content">
@@ -71,6 +68,3 @@
 	</div>
 </body>
 </html>
-<?php
-
-?>

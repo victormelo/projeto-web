@@ -1,28 +1,23 @@
 <?php
+include_once "auth.php";
 include_once "PartidaVO.php";
 include_once "PartidaDAO.php";
-@session_start();
-if (!isset($_SESSION["login"]) || !isset($_SESSION["id"]))
-{
-	header("Location: index.php");		
+
+const TAMANHO_MAXIMO_DESCRICAO = 255;
+
+$idUsuario = exigirLogin();
+exigirPost();
+
+$descricao = trim((string) ($_POST['descricao'] ?? ''));
+if ($descricao === '') {
+	$descricao = "Partida de " . $_SESSION["login"];
 }
-@session_write_close();
 
 $partida = new PartidaVO();
-
-if(!isset($_POST['descricao'])) 
-	$partida->descricao = "Partida de " . $_SESSION["login"];
-else
-	$partida->descricao = $_POST['descricao'];
-
-$partida->id_jogador1 = $_SESSION['id'];
+$partida->descricao = mb_substr($descricao, 0, TAMANHO_MAXIMO_DESCRICAO);
+$partida->id_jogador1 = $idUsuario;
 $partida->dataCriacao = date('Y-m-d');
-$partida->horaCriacao = date('H:i:s', time());
+$partida->horaCriacao = date('H:i:s');
+
 $partidaDao = new PartidaDAO();
-$id = $partidaDao->insert($partida);
-	if($id != NULL)
-	{
-		header('Location: partida.php?id_partida='.$id);	
-	}  
-		
-?>
+redirecionar('partida.php?id_partida=' . $partidaDao->insert($partida));

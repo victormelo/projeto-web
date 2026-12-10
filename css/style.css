@@ -299,3 +299,36 @@ table {
     border-radius: 0 0 6px 0;
 }
 
+
+#painel-jogo {
+	font-family: "Yanone";
+	font-size: 1.2em;
+	margin-top: 8px;
+}
+
+#acoes-jogo .btn {
+	font-size: 1em;
+	margin-right: 6px;
+}
+
+#statusJogo {
+	display: inline-block;
+	min-width: 240px;
+	font-weight: bold;
+	color: rgb(60,122,18);
+}
+
+#mensagens {
+	list-style: none;
+	padding: 0;
+	margin: 8px 0;
+}
+
+#mensagens li {
+	padding: 2px 0;
+	border-bottom: 1px solid #ddd;
+}
+
+#mensagens li:first-child {
+	background: #f1f8e4;
+}
