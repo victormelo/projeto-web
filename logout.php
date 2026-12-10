@@ -1,6 +1,6 @@
 <?php
-session_start(); 
- 
-session_destroy(); 
-header("Location: index.php");
-?>
+include_once "auth.php";
+
+iniciarSessao();
+session_destroy();
+redirecionar("index.php");

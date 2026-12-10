@@ -1,85 +1,53 @@
 <?php
-include_once("UsuarioVO.php");
+include_once "db.php";
+include_once "UsuarioVO.php";
+
 class UsuarioDAO
 {
-	var $conexao;
-	function Conectar()
+	const LOGIN_DUPLICADO = 1062;
+
+	private function mapear(?array $campos): ?UsuarioVO
 	{
-		$this->conexao = mysql_connect("localhost", "root", "root");
-		if ($this->conexao)
-		{
-			if (!mysql_select_db("projetoweb",$this->conexao))
-				$this->Desconectar();
+		if (!$campos) {
+			return null;
 		}
+		$usuario = new UsuarioVO();
+		$usuario->id = (int) $campos['id'];
+		$usuario->login = $campos['login'];
+		$usuario->senha = $campos['senha'];
+		return $usuario;
 	}
-	function Desconectar()
+
+	function getById($id): ?UsuarioVO
 	{
-		mysql_close($this->conexao);
-		$this->conexao=0;
+		if (!$id) {
+			return null;
+		}
+		return $this->mapear(consultar("select * from Usuario where id = ?", [(int) $id])->fetch_assoc());
 	}
-	function getById($id)
+
+	function getByLoginSenha(string $login, string $senha): ?UsuarioVO
 	{
-		$sqltxt="select * from Usuario where id=".$id;
-		$this->Conectar();
-		$res=mysql_query($sqltxt,$this->conexao);
-		if ($res && mysql_num_rows($res)>0)
-		{
-			$Campos=mysql_fetch_array($res);
-			$Usuario= new UsuarioVO();
-			$Usuario->id=$Campos['id'];
-			$Usuario->login=$Campos['login'];
-			$Usuario->senha=$Campos['senha'];
-			$this->Desconectar();
-			return $Usuario;
+		$usuario = $this->mapear(consultar("select * from Usuario where login = ?", [$login])->fetch_assoc());
+		if ($usuario && password_verify($senha, $usuario->senha)) {
+			return $usuario;
 		}
-		else
-		{
-			$this->Desconectar();
-			return NULL;
-		}
+		return null;
 	}
-	function getByLoginSenha($login, $senha)
+
+	function insert(UsuarioVO $usuario): ?int
 	{
-		$login = mysql_real_escape_string($login);
-		$senha = mysql_real_escape_string($senha);
-		$sqltxt="select * from Usuario where login='".$login."' AND senha='".$senha."'";
-		$this->Conectar();
-		
-		$res=mysql_query($sqltxt,$this->conexao);
-		if ($res && mysql_num_rows($res)>0)
-		{
-			$Campos=mysql_fetch_array($res);
-			$Usuario= new UsuarioVO();
-			$Usuario->id=$Campos['id'];
-			$Usuario->login=$Campos['login'];
-			$Usuario->senha=$Campos['senha'];
-			$this->Desconectar();
-			return $Usuario;
+		try {
+			consultar(
+				"insert into Usuario (login, senha) values (?, ?)",
+				[$usuario->login, password_hash($usuario->senha, PASSWORD_DEFAULT)]
+			);
+		} catch (mysqli_sql_exception $erro) {
+			if ($erro->getCode() === self::LOGIN_DUPLICADO) {
+				return null;
+			}
+			throw $erro;
 		}
-		else
-		{
-			$this->Desconectar();
-			return NULL;
-		}
+		return db()->insert_id;
 	}
-	
-	function insert($Usuario)
-	{
-		$sqltxt="insert into `Usuario` (login, senha) values ('".$Usuario->login."', '".$Usuario->senha."')";
-		$this->Conectar();
-		if (mysql_query($sqltxt,$this->conexao))
-		{
-			$id = mysql_insert_id();
-			$this->Desconectar();
-			return $id;
-		}
-		else
-		{
-			$msg=mysql_error($this->conexao);
-			$this->Desconectar();
-			return NULL;
-		}
-	}
-	
 }
-?>

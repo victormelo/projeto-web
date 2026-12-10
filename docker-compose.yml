@@ -1,0 +1,33 @@
+services:
+  web:
+    build: .
+    ports:
+      - "${WEB_PORT:-8088}:80"
+    volumes:
+      - .:/var/www/html
+    environment:
+      DB_HOST: db
+      DB_USER: projetoweb
+      DB_PASS: ${DB_PASS:-projetoweb-dev}
+      DB_NAME: projetoweb
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_DATABASE: projetoweb
+      MARIADB_USER: projetoweb
+      MARIADB_PASSWORD: ${DB_PASS:-projetoweb-dev}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - dados:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  dados:

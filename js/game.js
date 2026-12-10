@@ -1,6 +1,6 @@
-var imgPeca1 = new Image(); imgPeca1.src = "img/tokenShip.png";
-var imgPeca2 = new Image(); imgPeca2.src = "img/tokenHat.png";
-var imgSpriteDado = new Image(); imgSpriteDado.src = "img/spriteDado.png";
+var CORES_JOGADOR = ["#1f6feb", "#e8590c"];
+var INTERVALO_ATUALIZACAO = 1000;
+var MAXIMO_MENSAGENS = 8;
 
 window.requestAnimFrame = (function(){
   return  window.requestAnimationFrame       ||
@@ -11,170 +11,167 @@ window.requestAnimFrame = (function(){
           };
 })();
 
-function sprite (options) {
-                
+function desenharPeca(context, x, y, raio, cor) {
+    context.save();
+    context.beginPath();
+    context.arc(x, y, raio, 0, 2 * Math.PI);
+    context.fillStyle = cor;
+    context.fill();
+    context.lineWidth = 3;
+    context.strokeStyle = "#ffffff";
+    context.stroke();
+    context.lineWidth = 1;
+    context.strokeStyle = "#222222";
+    context.beginPath();
+    context.arc(x, y, raio + 2, 0, 2 * Math.PI);
+    context.stroke();
+    context.restore();
+}
+
+var PONTOS_DO_DADO = {
+    1: [[1, 1]],
+    2: [[0, 0], [2, 2]],
+    3: [[0, 0], [1, 1], [2, 2]],
+    4: [[0, 0], [0, 2], [2, 0], [2, 2]],
+    5: [[0, 0], [0, 2], [1, 1], [2, 0], [2, 2]],
+    6: [[0, 0], [0, 2], [1, 0], [1, 2], [2, 0], [2, 2]]
+};
+
+function dado(options) {
     var that = {},
-        frameIndex = 0,
+        face = 1,
         ticksPerFrame = options.ticksPerFrame || 0,
-        numberOfFrames = options.numberOfFrames || 1,
         faces = options.faces || 10;
-    
+
     that.tickCount = 0;
     that.faceCount = 0;
     that.context = options.context;
-    that.width = options.width;
-    that.height = options.height;
-    that.image = options.image;
-    that.dado = options.dado;
+    that.tamanho = options.tamanho;
+    that.cor = options.cor;
     that.loop = false;
+    that.resultado = 1;
     that.x = options.x || 0;
     that.y = options.y || 0;
 
     that.render = function () {
-        // Clear the canvas
-        that.context.clearRect(that.x, that.y, that.width / numberOfFrames, that.height);
-
-        // Draw the animation
-        that.context.drawImage(
-            that.image,
-            frameIndex * that.width / numberOfFrames,
-            that.dado == 2 ? that.height : 0,
-            that.width / numberOfFrames,
-            that.height,
-            that.x,
-            that.y,
-            that.width / numberOfFrames,
-            that.height);
+        var context = that.context;
+        var tamanho = that.tamanho;
+        context.clearRect(that.x - 2, that.y - 2, tamanho + 4, tamanho + 4);
+        context.save();
+        context.fillStyle = "#ffffff";
+        context.strokeStyle = "#333333";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.rect(that.x, that.y, tamanho, tamanho);
+        context.fill();
+        context.stroke();
+        context.fillStyle = that.cor;
+        PONTOS_DO_DADO[face].forEach(function (ponto) {
+            context.beginPath();
+            context.arc(that.x + tamanho * (0.25 + 0.25 * ponto[1]), that.y + tamanho * (0.25 + 0.25 * ponto[0]), tamanho / 11, 0, 2 * Math.PI);
+            context.fill();
+        });
+        context.restore();
     };
-    
-    that.update = function () {
 
+    that.update = function () {
         that.tickCount += 1;
         if (that.tickCount > ticksPerFrame && that.faceCount < faces ) {
             that.tickCount = 0;
-            var random= Math.floor((Math.random()*6));
-            while( (random = Math.floor((Math.random()*6)))  == frameIndex) {};                
-            frameIndex = random;
+            var random;
+            while( (random = Math.floor((Math.random()*6)) + 1)  == face) {};
+            face = random;
             that.faceCount++;
         } else if(that.faceCount >= faces) {
-
+            face = that.resultado;
             that.loop = false;
         }
-    };
-
-    that.getResultado = function () {
-
-        return frameIndex+1;
-        
     };
 
     return that;
 }
 
 function dados (options) {
-                
-    var that = {};                    
+    var that = {};
     that.context = options.context;
     that.x = options.x || 0;
     that.y = options.y || 0;
 
-    that.dado1 = sprite({
-            context: that.context,
-            width: 408,
-            height: 67,
-            image: imgSpriteDado,
-            numberOfFrames: 6,
-            ticksPerFrame: 10,
-            x : that.x,
-            y : that.y,
-            dado: 2
-        });
-    that.dado2 = sprite({
-            context: that.context,
-            width: 408,
-            height: 67,
-            image: imgSpriteDado,
-            numberOfFrames: 6,
-            ticksPerFrame: 10,
-            x : 70 + that.x,
-            y: that.y,
-            dado: 1
-        });
+    that.dado1 = dado({ context: that.context, tamanho: 60, ticksPerFrame: 5, x: that.x, y: that.y, cor: "#c92a2a" });
+    that.dado2 = dado({ context: that.context, tamanho: 60, ticksPerFrame: 5, x: 72 + that.x, y: that.y, cor: "#222222" });
+
     that.render = function () {
         that.dado1.render();
         that.dado2.render();
     };
-    
-    that.update = function () {
 
+    that.update = function () {
         that.dado1.update();
         that.dado2.update();
     };
 
-    that.getResultado = function () {
-
-        return (that.dado1.getResultado() + that.dado2.getResultado());
-        
-    };
-
     that.isLooping = function() {
-
-        return that.dado1.loop && that.dado2.loop;
+        return that.dado1.loop || that.dado2.loop;
     };
 
-    that.play = function() {
-        if(!that.isLooping()) {
-            that.dado1.tickCount = 0;
-            that.dado2.tickCount = 0;
-            that.dado1.faceCount = 0;
-            that.dado2.faceCount = 0;
-            that.dado1.loop = true;
-            that.dado2.loop = true;
-            game.dadoLoop();
-            
-        }
-
+    // Os valores vêm do servidor; a animação só decide como chegar neles.
+    that.play = function(resultado1, resultado2, aoTerminar) {
+        that.dado1.resultado = resultado1;
+        that.dado2.resultado = resultado2;
+        that.dado1.tickCount = that.dado2.tickCount = 0;
+        that.dado1.faceCount = that.dado2.faceCount = 0;
+        that.dado1.loop = that.dado2.loop = true;
+        game.dadoLoop(aoTerminar);
     };
 
     return that;
 };
 
 function hudJogador (options) {
-    var that = {};                    
+    var that = {};
     that.context = options.context;
-    that.nomeJogador1 = options.nomeJogador1;
-    that.nomeJogador2 = options.nomeJogador2;
-    that.dinheiroJogador1 = options.dinheiroJogador1;
-    that.dinheiroJogador2 = options.dinheiroJogador2;
+    that.nomes = options.nomes;
+    that.dinheiro = [null, null];
+    that.vez = 0;
+    that.jogadasRestantes = null;
 
-    that.atualizar = function(options) {
-        that.nomeJogador1 = options.nomeJogador1 || that.nomeJogador1;
-        that.nomeJogador2 = options.nomeJogador2 || that.nomeJogador2;
-        that.dinheiroJogador1 = options.dinheiroJogador1 || that.dinheiroJogador1;
-        that.dinheiroJogador2 = options.dinheiroJogador2 || that.dinheiroJogador2;
+    that.atualizar = function(estado) {
+        that.dinheiro = estado.dinheiro;
+        that.vez = estado.status === "andamento" ? estado.vez : 0;
+        that.jogadasRestantes = estado.jogadasRestantes;
         that.render();
     }
 
     that.render = function() {
-        that.context.clearRect(0, 0, 200, 500);
-        var offsetY = 10;
-        var offsetX = 10;
-        that.context.font = 'bold 25pt Yanone';
-        that.context.fillStyle = "#00c500";
-        that.context.fillText("Monopoly Online", offsetX, 35);
-        
-        that.context.font = '14pt Yanone';
-        that.context.fillStyle = 'black';        
-        that.context.drawImage(imgPeca1, offsetX + 15, offsetY + 50, 75, 75);
-        that.context.fillText("J1: "+that.nomeJogador1, offsetX, offsetY + 150);
-        that.context.fillText("Dinheiro: "+that.dinheiroJogador1+" $", offsetX, offsetY + 180);
+        var context = that.context;
+        context.clearRect(0, 0, 200, 490);
+        context.font = 'bold 22pt Yanone';
+        context.fillStyle = "#3c7a12";
+        context.fillText(JOGO.nome, 10, 35);
 
-
-        that.context.drawImage(imgPeca2, offsetX + 15, offsetY + 235, 75, 75);
-        that.context.fillText("J2: "+that.nomeJogador2, offsetX, offsetY + 335);
-        that.context.fillText("Dinheiro: "+that.dinheiroJogador2+" $", offsetX, offsetY + 365);
-
-
+        for (var i = 0; i < 2; i++) {
+            var topo = 60 + i * 185;
+            if (that.vez === i + 1) {
+                context.fillStyle = "#e3f6c8";
+                context.fillRect(4, topo - 6, 192, 150);
+            }
+            desenharPeca(context, 50, topo + 35, 26, CORES_JOGADOR[i]);
+            context.font = '14pt Yanone';
+            context.fillStyle = 'black';
+            context.fillText("J" + (i + 1) + ": " + that.nomes[i], 10, topo + 95);
+            var dinheiro = that.dinheiro[i] === null ? "..." : that.dinheiro[i];
+            context.fillText("Dinheiro: " + dinheiro + " $", 10, topo + 125);
+            if (that.vez === i + 1) {
+                context.font = 'bold 12pt Yanone';
+                context.fillStyle = "#3c7a12";
+                context.fillText("vez de jogar", 100, topo + 40);
+            }
+        }
+        if (that.jogadasRestantes !== null) {
+            context.font = '12pt Yanone';
+            context.fillStyle = '#555555';
+            context.fillText("Jogadas restantes: " + that.jogadasRestantes, 10, 450);
+        }
     }
 
     return that;
@@ -182,10 +179,12 @@ function hudJogador (options) {
 
 function Square(options) {
     this.type = options.type;
+    this.corner = options.corner;
     this.name = options.name;
-    this.color = options.color; 
-    this.price = options.price; 
-    this.img = options.img;
+    this.color = options.color;
+    this.price = options.price;
+    this.value = options.value;
+    this.icon = options.icon;
     this.lin = options.lin;
     this.col = options.col;
 };
@@ -193,413 +192,343 @@ function Square(options) {
 function Jogador(options) {
     var that = {};
     that.casa = options.casa;
-    that.image = options.image;
+    that.cor = options.cor;
     that.jogador = options.jogador;
     that.context = options.context;
-    that.tickCount = 0;
-    that.ticksPerFrame = 1;
-    that.loop = false;
+    that.passo = 8;
 
     var width = game.board.square_width;
     var height = game.board.square_height;
-    var extra = that.jogador == 1 ? 30 : 0;
-    that.x = 6*width + extra;
-    that.y = 6*height + extra;
+    var extra = that.jogador == 1 ? 26 : 0;
+
+    that.colocarEm = function (casa) {
+        that.casa = casa;
+        that.x = game.board.squares[casa].col * width + extra;
+        that.y = game.board.squares[casa].lin * height + extra;
+    };
+    that.colocarEm(that.casa);
 
     that.render = function () {
-
-        
-        // Draw the animation
-
-        game.context.drawImage(that.image, that.x, that.y, width/1.9, height/1.9);
-
+        desenharPeca(game.context, that.x + 30, that.y + 28, 13, that.cor);
     };
 
     that.update = function (destino, paraFrente) {
         destino = destino % 24;
         var destinoX = game.board.squares[destino].col * game.board.square_width + extra;
         var destinoY = game.board.squares[destino].lin * game.board.square_height + extra;
-        that.tickCount += 1;
-        // console.log("destinoprox:"+ that.casa);
-        // console.log(destinoX);
-        if (that.tickCount > that.ticksPerFrame) {
-            that.tickCount = 0;
 
-            if(that.x > destinoX) {
-                that.x -= 5;
-            } else if(that.y > destinoY) {
-                that.y -= 5;
-            } else if(that.x < destinoX) {
-                that.x += 5;
-            } else if(that.y < destinoY) {
-                that.y += 5;
+        if(that.x > destinoX) {
+            that.x -= that.passo;
+        } else if(that.y > destinoY) {
+            that.y -= that.passo;
+        } else if(that.x < destinoX) {
+            that.x += that.passo;
+        } else if(that.y < destinoY) {
+            that.y += that.passo;
+        }
+        if(paraFrente) {
+            if( that.x < destinoX && Math.floor( (destino -1) / 6) === 0 ||
+                that.x > destinoX && Math.floor( (destino -1) / 6) === 2 ||
+                that.y < destinoY && Math.floor( (destino -1) / 6) === 1 ||
+                that.y > destinoY && (Math.floor((destino -1) / 6) === 3 || Math.floor((destino -1)/ 6) === -1 )
+                ) {
+                that.colocarEm(destino);
             }
-            if(paraFrente) {
-                if( that.x < destinoX && Math.floor( (destino -1) / 6) === 0 || 
-                    that.x > destinoX && Math.floor( (destino -1) / 6) === 2 || 
-                    that.y < destinoY && Math.floor( (destino -1) / 6) === 1 ||
-                    that.y > destinoY && (Math.floor((destino -1) / 6) === 3 || Math.floor((destino -1)/ 6) === -1 ) 
-                    ) {
-                //if( (that.x  >= destinoX - extra && that.x <= destinoX  )
-                 //   &&
-                  //  (that.y  >= destinoY - extra && that.y <= destinoY  ))
-                // {
-                    that.casa = destino;
-                    that.x = destinoX;
-                    that.y = destinoY;
-
-                }
-            } else {
-                if( that.x > destinoX && Math.floor( (destino) / 6) === 0 || 
-                    that.x < destinoX && Math.floor( (destino) / 6) === 2 || 
-                    that.y > destinoY && Math.floor( (destino) / 6) === 1 ||
-                    that.y < destinoY && (Math.floor((destino) / 6) === 3 || Math.floor((destino -1)/ 6) === -1 ) 
-                    ) {
-                //if( (that.x  >= destinoX - extra && that.x <= destinoX  )
-                 //   &&
-                  //  (that.y  >= destinoY - extra && that.y <= destinoY  ))
-                // {
-                    that.casa = destino;
-                    that.x = destinoX;
-                    that.y = destinoY;
-
-                }
+        } else {
+            if( that.x > destinoX && Math.floor( (destino) / 6) === 0 ||
+                that.x < destinoX && Math.floor( (destino) / 6) === 2 ||
+                that.y > destinoY && Math.floor( (destino) / 6) === 1 ||
+                that.y < destinoY && (Math.floor((destino) / 6) === 3 || Math.floor((destino -1)/ 6) === -1 )
+                ) {
+                that.colocarEm(destino);
             }
-        } 
+        }
+        if (that.x === destinoX && that.y === destinoY) {
+            that.casa = destino;
+        }
     };
-
-    that.setLoop = function(loop) {
-        that.loop = loop;
-    }
 
     return that;
 }
 
 var game = {
-    
-    init: function () {
-        
+    ultimaJogada: -1,
+    fila: [],
+    animando: false,
+    estado: null,
+    donos: {},
+    enviando: false,
 
+    init: function () {
         game.board = getBoard();
         game.canvas = document.getElementById('canvas');
         game.canvasHUD = document.getElementById('canvasHUD');
-        game.canvasHUD.addEventListener('mousemove', mouseClicked, false);
 
         game.canvas.height = 2*game.board.square_height+5*game.board.square_width;
-        game.canvas.width = canvas.height;
-        game.context = canvas.getContext('2d');
-        game.contextHUD = canvasHUD.getContext('2d');
+        game.canvas.width = game.canvas.height;
+        game.context = game.canvas.getContext('2d');
+        game.contextHUD = game.canvasHUD.getContext('2d');
 
+        game.jogadores = [
+            Jogador({ casa: 0, cor: CORES_JOGADOR[0], jogador: 0, context: game.context }),
+            Jogador({ casa: 0, cor: CORES_JOGADOR[1], jogador: 1, context: game.context })
+        ];
+        game.dados = dados({ context: game.contextHUD, x: 34, y: 500 });
+        game.hudJogador = hudJogador({ context: game.contextHUD, nomes: JOGO.nomes });
 
-        game.jogador1 = Jogador({
-            casa: 0,
-            image: imgPeca1,
-            jogador : 0,
-            context: game.context
-        });
-        
-        game.jogador2 = Jogador({
-            casa: 0,
-            image : imgPeca2,
-            jogador:1,
-            context:game.context
-
-        });
         game.drawBoard();
-        
-        game.dados = dados({
-                context: game.contextHUD,
-                x : 30,
-                y: 500
-        });
-        game.hudJogador = hudJogador({
-           context: game.contextHUD,
-           nomeJogador1: "victormelo",
-           nomeJogador2: "gerson",
-           dinheiroJogador1: "1000",
-           dinheiroJogador2: "1000"
-        });
         game.drawHUD();
+        game.atualizar();
     },
     drawBoard: function () {
         game.context.save()
-        var extra = Math.abs(game.board.square_height - game.board.square_width)
+        game.context.textAlign = "center";
         for(var i=0; i<24; i++){
             game.context.save()
-            //context.rotate(Math.PI);
             var square = game.board.squares[i];
             var square_width = game.board.square_width
             var square_height = game.board.square_height
 
             if(Math.floor(i/6) == 0){
-                var x = game.canvas.width-((i+1)%7)*square_width-extra;
-                var y = game.canvas.height-square_height; 
+                var x = game.canvas.width-((i+1)%7)*square_width;
+                var y = game.canvas.height-square_height;
             }
             else if(Math.floor(i/6) == 1){
                 game.context.translate(square_height,0)
                 game.context.rotate(Math.PI/2)
                 //when rotating 90degs, swap x/y
                 var y = 0;
-                var x = game.canvas.width-(((i+1)%7)+1)*square_width-extra;    
+                var x = game.canvas.width-(((i+1)%7)+1)*square_width;
             }
-
             else if(Math.floor(i/6) == 2){
-                game.context.translate(canvas.width-square_width,square_height)
+                game.context.translate(game.canvas.width-square_width,square_height)
                 game.context.rotate(Math.PI)
-                var x = game.canvas.width-((i%6)+2)*square_width-extra;
+                var x = game.canvas.width-((i%6)+2)*square_width;
                 var y = 0;
             }
             else if(Math.floor(i/6) == 3){
                 game.context.translate(game.canvas.height-square_height,game.canvas.width-square_width)
                 game.context.rotate(1.5*Math.PI)
                 //when rotating 90degs, swap x/y
-                var x = game.canvas.width-((i%6)+2)*square_width-extra;
+                var x = game.canvas.width-((i%6)+2)*square_width;
                 var y = 0;
             }
-            if(square.type=="corner"){
-                if(square_height > square_width){
-                    square_width += extra;
-                } else {
-                    square_height += extra;
-                }
-             
-            }
-            
 
-            game.context.fillStyle = "#DBF8F0"
+            game.context.fillStyle = square.corner ? "#c9efe3" : "#DBF8F0";
             game.context.strokeRect(x, y, square_width, square_height)
             game.context.fillRect(x, y, square_width, square_height)
-            game.context.font = 'bold 8pt Arial';
 
-            game.context.fillStyle = 'black';
-            game.context.fillText(i, x+2,y+square_height - 15 )
-
-            game.context.fillText(square.name.slice(0,16), x+2,y+square_height - 2 )
-            if(square.img) {
-                game.context.drawImage(square.img, x+15, y+5, 60, 60);
-            } 
-            
-            if(square.type=="corner"){
-                
-                game.context.save()
-                game.context.translate(x,y)
-                game.context.rotate(1.5*Math.PI)
-                // game.context.font = '8pt Sans-serif';
-                // game.context.fillStyle = 'black';
-                game.context.fillText(square.name.slice(0,16), -square_width+6,square_height - 2)
-
-                game.context.restore()
-            }
-            if(square.type=="property"){
-                game.context.save()
+            if(square.type=="propriedade"){
                 game.context.fillStyle = square.color;
                 game.context.fillRect(x, y, square_width, game.board.property_header_height)
                 game.context.strokeRect(x, y, square_width, game.board.property_header_height)
-                game.context.restore()    
+            }
+            if(square.icon) {
+                game.context.font = '30px sans-serif';
+                game.context.fillStyle = 'black';
+                game.context.fillText(square.icon, x + square_width/2, y + 44);
+            }
+
+            var centro = x + square_width/2;
+            game.context.fillStyle = 'black';
+            game.context.font = 'bold 8pt Arial';
+            game.context.fillText(square.name, centro, y + square_height - 6, square_width - 4);
+            game.context.font = '8pt Arial';
+            if(square.price) {
+                game.context.fillText("$" + square.price, centro, y + square_height - 20);
+            } else if(square.value) {
+                var sinal = square.type == "festa" ? "+$" : "-$";
+                game.context.fillText(sinal + square.value, centro, y + square_height - 20);
+            }
+
+            var dono = game.donos[i];
+            if(dono) {
+                desenharPeca(game.context, x + square_width - 14, y + square_height - 36, 7, CORES_JOGADOR[dono - 1]);
             }
 
             game.context.restore()
-                   
         }
         game.context.restore();
         game.drawJogadores();
-
-
     },
     drawJogadores: function() {
-        game.jogador1.render();
-        game.jogador2.render();
-
-    }, 
+        game.jogadores[0].render();
+        game.jogadores[1].render();
+    },
     drawHUD: function() {
         game.dados.render();
         game.hudJogador.render();
     },
-    updateHUD: function() {
-        var xmlhttp;
-        var id_jogador1 = document.getElementById("id_jogador1");
-        var id_jogador2 = document.getElementById("id_jogador2");
-        var id_partida = document.getElementById("id_partida");
 
-        if (window.XMLHttpRequest)
-        {
-            // code for IE7+, Firefox, Chrome, Opera, Safari
-            xmlhttp=new XMLHttpRequest();
+    atualizar: function() {
+        fetch("estadoJogo.php?id_partida=" + JOGO.idPartida + "&desde=" + game.ultimaJogada, { credentials: "same-origin" })
+            .then(function (resposta) {
+                if (resposta.status === 401 || resposta.status === 404) {
+                    window.location.href = "lobby.php";
+                    return null;
+                }
+                return resposta.json();
+            })
+            .then(function (estado) {
+                if (estado) {
+                    game.receberEstado(estado);
+                }
+            })
+            .catch(function () {})
+            .then(function () {
+                setTimeout(game.atualizar, INTERVALO_ATUALIZACAO);
+            });
+    },
+    receberEstado: function(estado) {
+        var primeiraCarga = game.ultimaJogada < 0;
+        game.estado = estado;
+        estado.jogadas.forEach(function (jogada) {
+            if (jogada.id <= game.ultimaJogada) {
+                return;
+            }
+            game.ultimaJogada = jogada.id;
+            if (primeiraCarga) {
+                game.mostrarMensagem(jogada);
+            } else {
+                game.fila.push(jogada);
+            }
+        });
+        if (primeiraCarga) {
+            game.ultimaJogada = Math.max(game.ultimaJogada, 0);
+            game.jogadores[0].colocarEm(estado.posicao[0]);
+            game.jogadores[1].colocarEm(estado.posicao[1]);
         }
-        else if (window.ActiveXObject)
-        {
-            // code for IE6, IE5
-            xmlhttp=new ActiveXObject("Microsoft.XMLHTTP");
-        }
-        else
-        {
-            alert("Your browser does not support XMLHTTP!");
+        game.proximaJogada();
+    },
+    // Mostra uma jogada por vez; o placar só muda quando a fila esvazia.
+    proximaJogada: function() {
+        if (game.animando) {
             return;
         }
-
-        // Carrega a função de execução do AJAX
-        xmlhttp.onreadystatechange = function() 
-        {
-            if(xmlhttp.readyState == 4) {
-                // Quando estiver completado o Carregamento
-                var resultados = xmlhttp.responseXML;
-                var html='';
-                jogador=resultados.getElementsByTagName("jogador");
-
-                if(jogador[0]) { 
-                    game.hudJogador.atualizar({
-                        dinheiroJogador1 : jogador[0].getAttribute('dinheiro_jogador1'),
-                        dinheiroJogador2 : jogador[0].getAttribute('dinheiro_jogador2')
-                    });
-                }
-            setTimeout(function() { game.updateHUD() }, 1000);
-            
-            }
-
-
-        };
-        // Envia via método GET as informações
-        xmlhttp.open("GET","dadosJogadorXML.php?id_partida="+id_partida.value, true);
-        xmlhttp.setRequestHeader("Content-Type", "application/x-www-form-urlencoded;charset=iso-8859-1") 
-        xmlhttp.send(null);
-
-    },
-    dadoLoop: function() {
-        if(game.dados.isLooping()) {
-
-            requestAnimFrame(game.dadoLoop);
-
-            game.dados.render();
-            game.dados.update();
-            
-        } else {
-            // salvarJogada(game.dados.getResultado());
-            game.jogador1.loop = true;
-            // console.log((game.dados.getResultado() + game.jogador1.casa) % 24);
-            game.animateJogador(0, (game.dados.getResultado() + game.jogador1.casa) % 24);
-            playing = false;
-        }    
-    },
-    animateJogador: function(player, destino, paraFrente) {
-        // por default paraFrente é true
-        paraFrente = typeof paraFrente !== 'undefined' ? paraFrente : true;
-
-        game.jogador1.loop = !(destino === game.jogador1.casa) && game.jogador1.loop;
-        game.jogador2.loop = !(destino === game.jogador2.casa) && game.jogador2.loop;
-        var destinoInc = 0;
-        // console.log(destino);
-        if (game.jogador1.loop || game.jogador2.loop) {
-            requestAnimFrame( function() { game.animateJogador(player, destino, paraFrente) } );
-            game.drawBoard();
-            if(player === 0) {
-
-                if(paraFrente) {
-                    destinoInc = game.jogador1.casa + 1;
-                } else {
-                    var destinoInc = game.jogador1.casa - 1;
-                    if(destinoInc === -1) {
-                        destinoInc = 23;
-                    }
-                }
-
-                var destinoProx = Math.abs(destino - game.jogador1.casa) != 0 ? destinoInc : game.jogador1.casa;
-                // var destinoProx = Math.abs(destino - game.jogador1.casa) != 0 ? decremento : game.jogador1.casa;
-                
-                game.jogador1.render();
-                game.jogador1.update(destinoProx, paraFrente);
-                    
-            } else if(player === 1) {
-                if(paraFrente) {
-                    destinoInc = game.jogador2.casa + 1;
-                } else {
-                    var destinoInc = game.jogador2.casa - 1;
-                    if(destinoInc === -1) {
-                        destinoInc = 23;
-                    }
-                }
-                var destinoProx = Math.abs(destino - game.jogador2.casa) != 0 ? destinoInc : game.jogador2.casa;
-                
-                game.jogador2.render();
-                game.jogador2.update(destinoProx, paraFrente);
-                    
-            }
-        } else {
-            var jogador = getPlayerCasa(player);
- 
-            console.log("jogador: "+jogador.numero+"casa: "+jogador.casa);
+        var jogada = game.fila.shift();
+        if (!jogada) {
+            game.aplicarEstado();
+            return;
         }
+        game.animando = true;
+        game.atualizarBotoes();
+        var concluir = function () {
+            game.mostrarMensagem(jogada);
+            game.animando = false;
+            game.proximaJogada();
+        };
+        if (jogada.dado1 > 0) {
+            game.dados.play(jogada.dado1, jogada.dado2, function () {
+                game.animateJogador(jogada.jogador - 1, jogada.destino, concluir);
+            });
+        } else {
+            concluir();
+        }
+    },
+    aplicarEstado: function() {
+        var estado = game.estado;
+        game.donos = estado.donos;
+        game.jogadores[0].colocarEm(estado.posicao[0]);
+        game.jogadores[1].colocarEm(estado.posicao[1]);
+        game.drawBoard();
+        game.hudJogador.atualizar(estado);
+        game.atualizarBotoes();
+    },
+    atualizarBotoes: function() {
+        var estado = game.estado;
+        var emAndamento = estado.status === "andamento";
+        var podeAgir = emAndamento && !game.animando && !game.enviando && estado.vez === estado.eu;
+        var comprando = estado.fase === "compra";
 
-    }
-}
+        var btnDado = document.getElementById("btnDado");
+        var btnComprar = document.getElementById("btnComprar");
+        var btnPassar = document.getElementById("btnPassar");
+        btnDado.hidden = !emAndamento || (podeAgir && comprando);
+        btnDado.disabled = !podeAgir || comprando;
+        btnComprar.hidden = btnPassar.hidden = !(podeAgir && comprando);
+        if (podeAgir && comprando) {
+            var casa = game.board.squares[estado.posicao[estado.eu - 1]];
+            btnComprar.textContent = "Comprar " + casa.name + " ($" + casa.price + ")";
+        }
+        document.getElementById("btnDesistir").hidden = !emAndamento;
+        document.getElementById("linkLobby").hidden = emAndamento;
+        document.getElementById("statusJogo").textContent = game.textoStatus(estado, podeAgir);
+    },
+    textoStatus: function(estado, podeAgir) {
+        if (estado.status === "finalizada" && !game.animando) {
+            if (estado.vencedor === 0) {
+                return "Fim de jogo: empate!";
+            }
+            return estado.vencedor === estado.eu ? "Fim de jogo: você venceu!" : "Fim de jogo: " + JOGO.nomes[estado.vencedor - 1] + " venceu.";
+        }
+        if (podeAgir) {
+            return estado.fase === "compra" ? "Quer comprar?" : "Sua vez!";
+        }
+        if (estado.status === "andamento" && !game.animando && estado.vez !== estado.eu) {
+            return "Aguardando " + JOGO.nomes[estado.vez - 1] + "...";
+        }
+        return "";
+    },
+    mostrarMensagem: function(jogada) {
+        var lista = document.getElementById("mensagens");
+        var item = document.createElement("li");
+        var nome = document.createElement("strong");
+        nome.textContent = JOGO.nomes[jogada.jogador - 1];
+        nome.style.color = CORES_JOGADOR[jogada.jogador - 1];
+        item.appendChild(nome);
+        item.appendChild(document.createTextNode(" " + jogada.mensagem));
+        lista.insertBefore(item, lista.firstChild);
+        while (lista.children.length > MAXIMO_MENSAGENS) {
+            lista.removeChild(lista.lastChild);
+        }
+    },
 
-function getPlayerCasa(player) {
-    var jogador = {};
-    if(player === 0) {
-        jogador.numero = 0;
-        jogador.casa = game.jogador1.casa;
-    } else if(player === 1) {
-        jogador.numero = 1;
-        jogador.casa = game.jogador2.casa;
-    }
+    agir: function(acao) {
+        if (game.enviando) {
+            return;
+        }
+        game.enviando = true;
+        game.atualizarBotoes();
+        fetch("jogar.php", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: "id_partida=" + JOGO.idPartida + "&acao=" + encodeURIComponent(acao)
+        })
+            .then(function (resposta) { return resposta.json(); })
+            .then(function (resultado) {
+                if (resultado.erro) {
+                    document.getElementById("statusJogo").textContent = resultado.erro;
+                }
+            })
+            .catch(function () {})
+            .then(function () {
+                game.enviando = false;
+            });
+    },
+    desistir: function() {
+        if (window.confirm("Desistir da partida? O outro jogador vence.")) {
+            game.agir("desistir");
+        }
+    },
 
-    return jogador;
-}
-
-function Button(xL, xR, yT, yB) {
-    this.xLeft = xL;
-    this.xRight = xR;
-    this.yBot = yB;
-    this.yTop = yT;
-
-
-}
-
-Button.prototype.checkClicked = function() {
-    if(this.xLeft <= mouseX && mouseX <= this.xRight  &&
-        this.yTop <= mouseY && mouseY <= this.yBot) {
-        return true;
-
-    } 
-}
-
-
-function mouseClicked(e) {
-    mouseX = e.pageX - game.canvasHUD.offsetLeft;
-
-    mouseY = e.pageY - game.canvasHUD.offsetTop;
-
-    // if(btnPlay.checkClicked()) {
-        // console.log("clicked");
-    // }
-} 
-
-
-// function mouseOver(e) {
-//     mouseX = e.pageX - canvasBg.offsetLeft;
-//     mouseY = e.pageY - canvasBg.offsetTop;
-//     if(btnPlay.checkClicked()) {
-//         playGame();
-//     }
-// }
-
-// function animate(player, casaOrigem, casaDestino) {
-//     requestAnimFrame( function(){ animate(player, casaOrigem, casaDestino) } );
-
-//     draw(player, casaOrigem, casaDestino);
-
-// }
-
-// function draw(player, casaOrigem, casaDestino) {
-//     var square_width = game.board.square_width;
-//     var square_height = game.board.square_height;
-//     game.drawBoard();
-//     game.context.drawImage(imgPeca1, game.board.squares[casaOrigem].col*square_width+(player*30), game.board.squares[casaOrigem].lin*square_height+(player*20), square_width/1.5, square_height/1.5);
-//     contadorMovimento++;  
-// }
-var playing = false;
-function girarDado() {
-    if(!playing){
-        game.dados.play();
-        playing = true;
+    dadoLoop: function(aoTerminar) {
+        game.dados.render();
+        if(game.dados.isLooping()) {
+            requestAnimFrame(function () { game.dadoLoop(aoTerminar); });
+            game.dados.update();
+        } else {
+            aoTerminar();
+        }
+    },
+    animateJogador: function(player, destino, aoTerminar) {
+        var jogador = game.jogadores[player];
+        game.drawBoard();
+        if (jogador.casa === destino) {
+            aoTerminar();
+            return;
+        }
+        requestAnimFrame( function() { game.animateJogador(player, destino, aoTerminar) } );
+        jogador.update(jogador.casa + 1, true);
     }
 }

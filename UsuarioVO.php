@@ -1,9 +1,7 @@
 <?php
 class UsuarioVO
 {
-	var $id=0;
-	var $login;
-	var $senha;
-
+	public $id = 0;
+	public $login;
+	public $senha;
 }
-?>

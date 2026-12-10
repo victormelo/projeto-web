@@ -1,30 +1,16 @@
 <?php
-include_once("UsuarioDAO.php");
+include_once "auth.php";
+include_once "UsuarioDAO.php";
 
-if(isset($_POST['login']) && isset($_POST['senha']))
-{
-	$usuarioDao = new UsuarioDAO();
-	$Campo = $usuarioDao->getByLoginSenha($_POST['login'], $_POST['senha']);
-
-	if(isset($Campo)) 
-	{
-		$id = $Campo->id;
-		$login  = $Campo->login;
-		@session_start();
-		$_SESSION['id'] = $id;
-		$_SESSION['login'] = $login;
-		@session_write_close();
-		header("Location: lobby.php");
-	}
-	else
-	{
-		header("Location: index.php");
-		die();
-	}	
-} else 
-{
-	header("Location: index.php");
-	die();
+if (!isset($_POST['login'], $_POST['senha'])) {
+	redirecionar("index.php");
 }
-	
-?>
+
+$usuarioDao = new UsuarioDAO();
+$usuario = $usuarioDao->getByLoginSenha((string) $_POST['login'], (string) $_POST['senha']);
+if (!$usuario) {
+	redirecionar("index.php?erro=1");
+}
+
+logar($usuario->id, $usuario->login);
+redirecionar("lobby.php");

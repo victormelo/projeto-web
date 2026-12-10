@@ -1,42 +1,30 @@
 <?php
 class Cartas
 {
-	static function getCartas()
+	static function getCartas(): array
 	{
-		return array(
-					array('Sorte', 'Você achou um pacote de dinheiro no chão.', 50),
-					array('Sorte', 'Parabéns. Você tirou primeiro lugar no torneio de tênis do seu clube.', 100),
-					array('Sorte', 'Seu cachorro foi campeão da apresentação.', 55),
-					array('Sorte', 'Você acaba de receber uma parcela do seu 13º salário', 75),
-					array('Sorte', 'Houve um assalto a sua loja, mas você estava segurado.', 150),
-					array('Sorte', 'Você jogou na Loteria Esportiva com um grupo de amigos. Ganharam!', 35),
-					array('Sorte', 'Você trocou seu carro usado com um amigo e ainda saiu lucrando', 50),
-					array('Sorte', 'Você saiu de férias e se hospedou na casa de um amigo. Voce economizou o hotel.', 45),
-					array('Sorte', 'Um amigo tinha lhe pedido um empréstimo e se esqueceu de devolver. Ele acaba de lembrar', 80),
-					array('Sorte', 'Você foi promovido a diretor da sua empresa.', 100),
+		return [
+			['Sua barraca de tapioca lotou no sábado.', 60],
+			['A vizinhança fez uma vaquinha para o seu telhado.', 80],
+			['Você ganhou o bingo da quermesse.', 100],
+			['O conserto da bicicleta saiu mais barato que o orçamento.', 30],
+			['Seu vídeo do forró viralizou e veio um patrocínio.', 120],
+			['Você vendeu a colheita de caju antes da chuva.', 90],
+			['Achou um envelope esquecido dentro de um livro antigo.', 40],
 
-					array('Azar', 'Você acaba de receber a comunicação do imposto de renda', 50),
-					array('Azar', 'Hoje é seu aniversário, é preciso fazer uma festa.', -150),
-					array('Azar', 'Seu carro deu defeito no motor, o conserto é um pouco caro.', -200),
-					array('Azar', 'Seus parentes do interior vieram passar umas "férias" na sua casa.', -45),
-					array('Azar', 'A geada prejudicou a sua safra de café', -70),
-					array('Azar', 'Papai, os livros do ano passado não servem mais, preciso de livros novos.', -60),
-					array('Azar', 'Renove a tempo a licença do seu automóvel.', -30),
-					array('Azar', 'Você estacionou seu carro em lugar proibido e entrou na contra mão', -30),
-					array('Azar', 'Você achou interessante assistir à estréia da temporada de balé. Compre os ingressos.', -50),
-					array('Azar', 'Um amigo pediu-lhe um empréstimo. Você não pode recusar.', -45),
-
-					);
+			['A caixa d\'água rachou e precisa ser trocada.', -90],
+			['Sua vez de pagar a rodada de caldo de cana.', -30],
+			['O celular caiu no açude. Hora de comprar outro.', -120],
+			['A cabra do vizinho comeu sua horta; você replantou tudo.', -50],
+			['Furou o pneu duas vezes na mesma semana.', -40],
+			['Você patrocinou o time do bairro no campeonato.', -70],
+			['A festa de aniversário passou do orçamento.', -100],
+		];
 	}
 
-	static function getCartaRandom() {
+	static function getCartaRandom(): array
+	{
 		$cartas = self::getCartas();
-		$numero = rand (1 , count($cartas) ) - 1;
-		return $cartas[$numero];
-
+		return $cartas[random_int(0, count($cartas) - 1)];
 	}
 }
-
-print_r(Cartas::getCartaRandom());
-
-?>
